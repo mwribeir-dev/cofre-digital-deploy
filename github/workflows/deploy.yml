@@ -1,0 +1,62 @@
+name: 🔐 Cofre Digital - Deploy
+
+# Roda sempre que houver push na branch main
+on:
+  push:
+    branches: [main]
+
+# Configure-once: define o nome da imagem em um lugar só
+env:
+  IMAGE_NAME: cofre-digital-app
+
+jobs:
+  # ─────────────────────────────────────────────
+  # JOB 1: Constrói e publica a imagem no Docker Hub
+  # ─────────────────────────────────────────────
+  build-and-push:
+    name: 🏗️ Build e Push da Imagem
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Baixar o código
+        uses: actions/checkout@v4
+
+      - name: 🔑 Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }} # ← vem do cofre!
+          password: ${{ secrets.DOCKER_PASSWORD }} # ← vem do cofre!
+
+      - name: 🐳 Build e Push da imagem
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./docker/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+
+  # ─────────────────────────────────────────────
+  # JOB 2: Faz o deploy usando os secrets
+  # ─────────────────────────────────────────────
+  deploy:
+    name: 🚀 Deploy Produção
+    runs-on: ubuntu-latest
+    needs: build-and-push # só roda após o build terminar
+    environment: production # usa o environment que vamos criar
+
+    steps:
+      - name: 🔐 Configurar variáveis de produção
+        run: |
+          echo "🚀 Iniciando deploy de produção..."
+
+          # Os secrets são injetados automaticamente pelo GitHub
+          # NUNCA aparecem em texto nos logs!
+          echo "DB_HOST=${{ secrets.DB_HOST }}"       >> producao.env
+          echo "DB_USER=${{ secrets.DB_USER }}"       >> producao.env
+          echo "DB_PASSWORD=***OCULTO***"             >> producao.env
+          echo "API_KEY=***OCULTO***"                 >> producao.env
+          echo "ENVIRONMENT=production"               >> producao.env
+
+          echo "📋 Configuração gerada (senha e chave ocultadas):"
+          cat producao.env
+          echo "✅ Deploy concluído!"

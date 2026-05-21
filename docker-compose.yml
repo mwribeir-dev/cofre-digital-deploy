@@ -1,0 +1,15 @@
+version: "3.8"
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      # Valores fictícios apenas para teste local
+      - ENVIRONMENT=local
+      - DB_HOST=localhost
+      - DB_USER=user_local
+      - DB_PASSWORD=senha_local_123
+      - API_KEY=chave_local_abcd1234efgh5678
